@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding Agent Cost Lab — illustrative token cost estimates on NoLimitsAI rates</title>
+<meta name="description" content="Interactive estimator for coding-agent, cache-heavy and long-context workloads using published NoLimitsAI per-million-token rates. Estimates only — not observed bills.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to calculator</a>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <div>
+      <p class="kicker">Estimation tool · no account needed · runs fully offline</p>
+      <h1>Coding&nbsp;Agent Cost&nbsp;Lab</h1>
+      <p class="tagline">Model the per-request cost of agentic coding, cache-heavy sessions and long-context reviews from published token rates. Compare up to four models side by side.</p>
+    </div>
+    <p class="disclosure-badge" role="note">
+      <strong>Operated by NoLimitsAI</strong> — a commercial model provider.
+      Rates below come from NoLimitsAI's public catalog; inclusion is not an independent endorsement.
+      All numbers are <strong>illustrative arithmetic estimates, not observed bills</strong>.
+    </p>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section aria-labelledby="h-workload">
+    <h2 id="h-workload"><span class="step-no">1</span> Pick a workload shape</h2>
+    <p class="hint">Presets are illustrative request shapes from the dataset, not measurements. Any preset can be edited afterwards.</p>
+    <div id="presets" class="preset-row" role="group" aria-label="Workload presets"></div>
+
+    <div class="inputs-grid">
+      <div class="field">
+        <label for="fresh-input">Fresh input tokens</label>
+        <input id="fresh-input" type="number" min="0" step="1" value="40000" inputmode="numeric">
+        <p class="field-note">Prompt tokens billed at the standard input rate.</p>
+      </div>
+      <div class="field">
+        <label for="cached-input">Cached input tokens</label>
+        <input id="cached-input" type="number" min="0" step="1" value="0" inputmode="numeric">
+        <p class="field-note">Prompt tokens served from prompt caching at the discounted cached rate.</p>
+      </div>
+      <div class="field">
+        <label for="output-tokens">Output tokens</label>
+        <input id="output-tokens" type="number" min="0" step="1" value="800" inputmode="numeric">
+        <p class="field-note">Completion tokens billed at the output rate.</p>
+      </div>
+      <div class="total-readout" aria-live="polite">
+        <span class="total-label">Total prompt tokens</span>
+        <span id="total-prompt" class="total-value">40,000</span>
+        <span id="cache-share" class="cache-share"></span>
+      </div>
+    </div>
+    <p id="input-warning" class="warning" role="status" hidden></p>
+  </section>
+
+  <section aria-labelledby="h-models">
+    <h2 id="h-models"><span class="step-no">2</span> Select models to compare <span class="select-count" id="select-count"></span></h2>
+    <p class="hint">Choose up to four. Rates are USD per million tokens as published in the NoLimitsAI catalog.</p>
+    <div class="model-controls">
+      <label for="model-search" class="visually-hidden">Filter models by name</label>
+      <input id="model-search" type="search" placeholder="Filter by name…" autocomplete="off">
+      <label for="family-filter" class="visually-hidden">Filter models by family</label>
+      <select id="family-filter">
+        <option value="">All families</option>
+      </select>
+    </div>
+    <div id="model-list" class="model-list" aria-label="Model selection"></div>
+  </section>
+
+  <section aria-labelledby="h-results">
+    <h2 id="h-results"><span class="step-no">3</span> Estimate</h2>
+    <p class="hint">Tier is chosen from <strong>total prompt tokens (fresh + cached)</strong>; the selected tier applies to the whole request, per the catalog's <code>whole_request</code> scope.</p>
+    <div id="results" aria-live="polite"></div>
+    <p id="results-empty" class="empty-note" hidden>Select at least one model to see an estimate.</p>
+  </section>
+
+  <section aria-labelledby="h-method">
+    <h2 id="h-method">Formulas &amp; assumptions</h2>
+    <div class="method-grid">
+      <div class="method-card">
+        <h3>Tier selection</h3>
+        <p>Prompt tokens for tiering = fresh input + cached input. The catalog publishes tiers as <code>minimum_prompt_tokens</code> thresholds with <code>whole_request</code> scope: the estimate picks the highest tier whose threshold ≤ total prompt tokens, then prices the <em>entire</em> request at that tier's rates.</p>
+      </div>
+      <div class="method-card">
+        <h3>Per-request cost</h3>
+        <pre class="formula">cost = (fresh × inputRate
+      + cached × cachedRate
+      + output × outputRate) ÷ 1,000,000</pre>
+        <p>with each rate taken from the selected tier (USD per million tokens).</p>
+      </div>
+      <div class="method-card">
+        <h3>Per-1000 cost</h3>
+        <pre class="formula">cost_1000 = cost × 1,000</pre>
+        <p>A linear extrapolation of the same single request shape, for volume planning only.</p>
+      </div>
+      <div class="method-card">
+        <h3>Assumptions &amp; limits</h3>
+        <ul>
+          <li>Rates are USD list prices from NoLimitsAI's public catalog; each model shows its own rate-check date.</li>
+          <li>Estimates are arithmetic illustrations, <strong>not observed bills</strong>. Actual charges vary with usage, region, and any provider-side changes.</li>
+          <li>No claims about model quality, productivity gains, uptime or availability; no "cheapest" ranking is asserted — compare numbers under your own workload shape.</li>
+          <li>Context-window figures are catalog metadata; exceeding a model's context is a workflow concern this tool flags but cannot verify.</li>
+          <li>Caching behavior is assumed exactly as entered; no cache-hit rate is estimated for you.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-selfcheck">
+    <h2 id="h-selfcheck">Self-check</h2>
+    <details>
+      <summary>How to verify this page's numbers (also in README.md)</summary>
+      <ol>
+        <li>Set the inputs to the preset <em>“Cache-heavy coding-agent request”</em> (8,000 fresh / 32,000 cached / 800 output).</li>
+        <li>Select <strong>GPT-6 Astra</strong>. Total prompt = 40,000 → base tier (threshold 0), so it must price at $0.75 / $0.075 / $0.75 per million.</li>
+        <li>Check: 8,000×0.75 + 32,000×0.075 + 800×0.75 = 6.00 + 2.40 + 0.60 = <strong>$9.00 per million-token unit</strong> → $0.0090 per request, $9.00 per 1,000 requests.</li>
+        <li>Tier check: raise total prompt above 272,000 (e.g. 300,000) and confirm GPT-6 Astra switches to its 272,001-threshold tier ($1.95 / $0.195 / $1.4625).</li>
+        <li>Cross-check any row against the source catalog at <a href="https://nolimitsai.net/models.json">nolimitsai.net/models.json</a> (SHA-256 recorded in README.md).</li>
+        <li>Confirm the page works with no network: disable Wi-Fi and reload — every rate is embedded locally.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="Related NoLimitsAI resources">
+      <h2>More from NoLimitsAI</h2>
+      <ul class="footer-links">
+        <li><a href="https://nolimitsai.net/academy" rel="noopener">NoLimitsAI Academy</a></li>
+        <li><a href="https://nolimitsai.net/guides/codex" rel="noopener">Codex guide</a></li>
+        <li><a href="https://nolimitsai.net/guides/claude-code" rel="noopener">Claude Code guide</a></li>
+        <li><a href="https://nolimitsai.net/docs" rel="noopener">API documentation</a></li>
+      </ul>
+    </nav>
+    <p class="footer-disclosure">
+      Operated by <a href="https://nolimitsai.net">NoLimitsAI</a> (commercial interest disclosed).
+      Data: public NoLimitsAI catalog snapshot dated <span id="data-date">2026-12-23</span>, SHA-256
+      <code id="data-sha"></code>. Estimates are illustrative, not observed bills; inclusion is not
+      independent endorsement.
+    </p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
